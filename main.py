@@ -1,5 +1,5 @@
-
 import pygame
+import time
 from algorithms import astar
 
 pygame.init()
@@ -25,6 +25,10 @@ OBSTACLE_COLOR = (40, 40, 40)
 EXPLORED_COLOR = (65, 130, 220)
 PATH_COLOR = (240, 195, 55)
 
+# Text display
+font = pygame.font.SysFont("Arial", 20)
+TEXT_COLOR = (0, 0, 0)
+
 # Grid data
 grid = [[0 for _ in range(COLS)] for _ in range(ROWS)]
 
@@ -32,10 +36,66 @@ grid = [[0 for _ in range(COLS)] for _ in range(ROWS)]
 start = (2, 2)
 goal = (21, 29)
 
+current_template = "Open Grid"
+def load_template(template_number):
+
+    global grid, path, explored
+    global show_exploration, robot_position
+    global robot_index, last_move_time
+    global execution_time
+
+    # Start with an empty grid
+    grid = [[0 for _ in range(COLS)] for _ in range(ROWS)]
+    global current_template
+
+    template_names = {
+            1: "Open Grid",
+            2: "Single Barrier",
+            3: "Maze",
+            4: "Blocked Grid"
+        }
+
+    current_template = template_names[template_number]
+
+    if template_number == 2:
+        # Single barrier with one opening
+        for col in range(COLS):
+            if col != 25:
+                grid[10][col] = 1
+
+    elif template_number == 3:
+        # Maze with alternating openings
+        for col in range(COLS):
+            if col != 5:
+                grid[6][col] = 1
+
+            if col != 26:
+                grid[12][col] = 1
+
+            if col != 5:
+                grid[18][col] = 1
+
+    elif template_number == 4:
+        # Completely blocked route
+        for col in range(COLS):
+            grid[10][col] = 1
+
+    # Clear previous simulation results
+    path = None
+    explored = []
+    show_exploration = False
+    robot_position = start
+    robot_index = 0
+    last_move_time = 0
+    execution_time = None
+
+    print(f"Loaded test template {template_number}")
+
 # Pathfinding results
 path = None
 explored = []
 show_exploration = False
+execution_time = None
 
 # Animation settings
 clock = pygame.time.Clock()
@@ -76,6 +136,17 @@ while running:
 
         # Keyboard input
         if event.type == pygame.KEYDOWN:
+            if event.key == pygame.K_1:
+                load_template(1)
+
+            elif event.key == pygame.K_2:
+                load_template(2)
+
+            elif event.key == pygame.K_3:
+                load_template(3)
+
+            elif event.key == pygame.K_4:
+                load_template(4)
             if event.key == pygame.K_r:
                 grid = [[0 for _ in range(COLS)] for _ in range(ROWS)]
 
@@ -89,8 +160,11 @@ while running:
 
             if event.key == pygame.K_SPACE:
 
+                start_time = time.perf_counter()
                 path, explored = astar(grid, start, goal)
-
+                end_time = time.perf_counter()
+                execution_time = (end_time - start_time) * 1000
+  
                 show_exploration = True
                 search_start_time = pygame.time.get_ticks()
                 robot_position = start
@@ -175,7 +249,32 @@ while running:
 
             pygame.draw.rect(screen, color, rect)
             pygame.draw.rect(screen, GRID_COLOR, rect, 1)
+    # Display simulation statistics
+    if show_exploration:
 
+        if path:
+                info_text = (
+                    f"Path: {len(path) - 1} | "
+                    f"Explored: {len(explored)} | "
+                    f"Time: {execution_time:.3f} ms"
+            )
+        else:
+            info_text = "No path found!"
+
+        text_surface = font.render(
+            info_text,
+            True,
+            TEXT_COLOR
+        )
+
+        screen.blit(text_surface, (10, 10))
+        template_surface = font.render(
+            f"Test: {current_template}",
+                True,
+                TEXT_COLOR
+            )
+
+        screen.blit(template_surface, (10, 35))
     # Update display
     pygame.display.flip()
 
